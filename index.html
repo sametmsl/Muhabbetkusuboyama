@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Muhabbet Kuşum 🦜</title>
+
+<style>
+
+body {
+
+  margin:0;
+
+  padding:20px 12px;
+
+  text-align:center;
+
+  font-family:Arial,sans-serif;
+
+  background:#e8f7ff;
+
+}
+
+h1 { color:#3486a8; }
+
+#board {
+
+  background:white;
+
+  border-radius:20px;
+
+  padding:10px;
+
+  max-width:500px;
+
+  margin:auto;
+
+}
+
+canvas {
+
+  width:100%;
+
+  height:auto;
+
+  touch-action:manipulation;
+
+}
+
+#colors {
+
+  display:flex;
+
+  justify-content:center;
+
+  flex-wrap:wrap;
+
+  gap:12px;
+
+  margin:20px auto;
+
+  max-width:400px;
+
+}
+
+.color {
+
+  width:38px;
+
+  height:38px;
+
+  border-radius:50%;
+
+  border:3px solid white;
+
+  box-shadow:0 2px 5px #999;
+
+}
+
+button { cursor:pointer; }
+
+.active { outline:3px solid #333; }
+
+.tool {
+
+  border:0;
+
+  background:#bce8fa;
+
+  padding:12px 20px;
+
+  border-radius:12px;
+
+  font-size:15px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🦜 Muhabbet Kuşum</h1>
+
+<p>Kuşunu istediğin renge boya!</p>
+
+<div id="board">
+
+<canvas id="canvas"></canvas>
+
+</div>
+
+<h3>🎨 Renk Paleti</h3>
+
+<div id="colors"></div>
+
+<button class="tool" onclick="reset()">↻ Yeniden Başla</button>
+
+<script>
+
+const img = new Image();
+
+img.src = "kusum.jpeg";
+
+const canvas = document.getElementById("canvas");
+
+const ctx = canvas.getContext("2d");
+
+let selected = "#55b8ed";
+
+let original;
+
+const palette = [
+
+"#ff5252","#ff9800","#ffeb3b",
+
+"#8bc34a","#00bfa5","#55b8ed",
+
+"#536dfe","#b388ff","#ff80ab",
+
+"#795548","#ffffff","#333333"
+
+];
+
+palette.forEach(color => {
+
+  const b = document.createElement("button");
+
+  b.className = "color";
+
+  b.style.background = color;
+
+  b.onclick = () => {
+
+    selected = color;
+
+    document.querySelectorAll(".color")
+
+      .forEach(x => x.classList.remove("active"));
+
+    b.classList.add("active");
+
+  };
+
+  document.getElementById("colors").appendChild(b);
+
+});
+
+img.onload = () => {
+
+  canvas.width = img.naturalWidth;
+
+  canvas.height = img.naturalHeight;
+
+  ctx.drawImage(img,0,0);
+
+  original = ctx.getImageData(0,0,canvas.width,canvas.height);
+
+};
+
+function reset() {
+
+  if(original) ctx.putImageData(original,0,0);
+
+}
+
+function fill(x,y) {
+
+  if(!original) return;
+
+  const w=canvas.width, h=canvas.height;
+
+  const data=original.data;
+
+  const start=(y*w+x)*4;
+
+  if(data[start]<200 || data[start+1]<200 || data[start+2]<200) return;
+
+  const output=ctx.getImageData(0,0,w,h);
+
+  const pixels=output.data;
+
+  const visited=new Uint8Array(w*h);
+
+  const stack=[y*w+x];
+
+  const hex=selected.replace("#","");
+
+  const rgb=[
+
+    parseInt(hex.slice(0,2),16),
+
+    parseInt(hex.slice(2,4),16),
+
+    parseInt(hex.slice(4,6),16)
+
+  ];
+
+  while(stack.length) {
+
+    const p=stack.pop();
+
+    if(visited[p]) continue;
+
+    visited[p]=1;
+
+    const i=p*4;
+
+    if(data[i]<200 || data[i+1]<200 || data[i+2]<200) continue;
+
+    pixels[i]=rgb[0];
+
+    pixels[i+1]=rgb[1];
+
+    pixels[i+2]=rgb[2];
+
+    pixels[i+3]=255;
+
+    const xx=p%w, yy=Math.floor(p/w);
+
+    if(xx>0) stack.push(p-1);
+
+    if(xx<w-1) stack.push(p+1);
+
+    if(yy>0) stack.push(p-w);
+
+    if(yy<h-1) stack.push(p+w);
+
+  }
+
+  ctx.putImageData(output,0,0);
+
+}
+
+canvas.addEventListener("click",e=>{
+
+  const r=canvas.getBoundingClientRect();
+
+  const x=Math.floor((e.clientX-r.left)*canvas.width/r.width);
+
+  const y=Math.floor((e.clientY-r.top)*canvas.height/r.height);
+
+  fill(x,y);
+
+});
+
+</script>
+
+</body>
+
+</html>
